@@ -230,11 +230,6 @@ def parse_transaction_report(text: str) -> FinpensionReport:
                 )
             shares = _required(shares, "Number of Shares", category, line_no)
             price_chf = _required(price_chf, "Asset Price in CHF", category, line_no)
-            if shares <= 0:
-                raise FinpensionParseError(
-                    f"line {line_no}: Number of Shares is {shares}. finpension states a "
-                    f"positive quantity and puts the direction in the sign of Cash Flow."
-                )
             if price_chf <= 0:
                 raise FinpensionParseError(
                     f"line {line_no}: Asset Price in CHF is {price_chf}"
@@ -244,6 +239,19 @@ def parse_transaction_report(text: str) -> FinpensionReport:
                     f"line {line_no}: a {category!r} row moves no cash, so its "
                     f"direction is undecidable"
                 )
+            if shares == 0:
+                raise FinpensionParseError(
+                    f"line {line_no}: Number of Shares is {shares}"
+                )
+            if cash_flow < 0 and shares < 0:
+                raise FinpensionParseError(
+                    f"line {line_no}: a {category!r} row moves cash out ({cash_flow}) "
+                    f"and shares out ({shares}); a buy must have positive shares"
+                )
+            # finpension writes a negative share count on a Sell row (measured
+            # 2026-12-03, negative shares with positive cash flow); normalise to a
+            # positive magnitude so downstream FIFO and Trade.quantity stay uniform.
+            shares = abs(shares)
             assets[isin] = asset_name or isin
 
         if kind == LIQUIDATION:

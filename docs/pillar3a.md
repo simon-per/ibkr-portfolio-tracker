@@ -115,7 +115,9 @@ The full vocabulary is `Buy`, `Sell`, `Portfolio Transaction`, `Liquidation dist
 administration fee` (both spellings are real — map both, never fuzzy-match), `Implementation
 fees`, `Dividend`, `Dividend and Interest Distributions`, `Interests`. A trade's direction
 comes from the **sign of the cash flow**, which is why `Portfolio Transaction` needs no
-special case.
+special case. On a real `Sell` row finpension writes a negative `Number of Shares` (measured
+2026-12-03); the parser accepts signed sell quantities and normalises `FinpensionRow.shares`
+to a positive magnitude while still refusing zero shares or negative shares on a buy.
 
 **Fees and income go to `cash_flows` (`FEE`, `INCOME`), never `dividend_payments`.** That is
 an exclusion achieved by *not writing the row* rather than by a filter three readers have to

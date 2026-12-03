@@ -113,6 +113,24 @@ def test_the_direction_of_a_trade_comes_from_the_sign_of_the_cash_flow():
     assert sell.is_sell and not sell.is_buy
 
 
+def test_a_sell_with_negative_shares_normalises_to_positive_magnitude():
+    """
+    Measured on a real export (2026-12-03): finpension writes a negative share count
+    on a Sell row (negative shares with positive Cash Flow). The parser accepts it and
+    normalises `shares` to a positive magnitude for downstream FIFO and Trade.quantity.
+    """
+    report = parse_transaction_report(_file(
+        _row("2026-08-25", "Deposit", "1000.000000", "1000.000000"),
+        _row("2026-08-26", "Buy", "-400.000000", "600.000000",
+             isin=WORLD, shares="4.000000", price="100.000000"),
+        _row("2026-10-20", "Sell", "150.000000", "750.000000",
+             isin=WORLD, shares="-1.500000", price="100.000000"),
+    ))
+    sell = report.rows[2]
+    assert sell.is_sell and not sell.is_buy
+    assert sell.shares == Decimal("1.500000")
+
+
 # ── The two refusals ────────────────────────────────────────────────────────
 
 def test_an_unknown_category_refuses_the_whole_file():
@@ -214,8 +232,10 @@ def test_an_empty_or_headerless_file_refuses():
      "undecidable"),
     ("Buy", "-100.000000", {"shares": "1.000000", "price": "100.000000"}, "no ISIN"),
     ("Buy", "-100.000000", {"isin": EM, "price": "100.000000"}, "Number of Shares"),
-    ("Sell", "100.000000", {"isin": EM, "shares": "-1.000000", "price": "100.000000"},
-     "positive quantity"),
+    ("Buy", "-100.000000", {"isin": EM, "shares": "0.000000", "price": "100.000000"},
+     "Number of Shares is 0"),
+    ("Buy", "-100.000000", {"isin": EM, "shares": "-1.000000", "price": "100.000000"},
+     "positive shares"),
 ])
 def test_a_row_that_contradicts_its_own_category_refuses(category, cash, extra, expected):
     """

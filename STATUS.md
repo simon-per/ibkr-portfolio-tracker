@@ -7,7 +7,7 @@
 > [docs/troubleshooting.md](docs/troubleshooting.md); local-dev traps in
 > [docs/local-development.md](docs/local-development.md).
 
-**Last updated: 2026-11-23.** The **Company tab** (one company's SEC EDGAR fundamentals history,
+**Last updated: 2026-12-03.** The **Company tab** (one company's SEC EDGAR fundamentals history,
 docs/company-financials.md) is deployed and filled for the held filers **and the Nasdaq-100**
 (102 companies with figures, keyed by CIK), with key figures, valuation multiples (weekly Yahoo closes), ROE and net cash, gross margin, operating income,
 buybacks & dividends, cash & debt and 3/5/10Y CAGRs (docs/shipped-log.md 2026-10-25). PR #80 (Swiss residency)
@@ -663,6 +663,11 @@ Rough priority. Re-verify each `path:line` in code before fixing; lines move.
 
 One line each, newest first; drop the oldest.
 
+- **2026-12-03 (pillar 3a upload & negative sell shares)** — finpension's first real `Sell` row
+  carried a negative `Number of Shares`, which the parser refused; updated `finpension_report.py`
+  to accept signed sell quantities and normalise `shares` to a positive magnitude (still refusing
+  zero shares and negative buy shares), deployed, and ingested the updated export on the VPS.
+
 - **2026-11-23 (the KPI audit)** — 48 pages audited against public filings with an adversarial
   check per finding; fixed Tokyo Electron's post-listing split, European dividends proven by
   cash, HSBC's profit, NU's mis-tagged EPS, the vendor's bad years, TSMC's quarterly dividends
@@ -689,9 +694,3 @@ One line each, newest first; drop the oldest.
   through the one normaliser, once per report, no Yahoo. Measured on a production snapshot: the
   look-through's top 200 with a page 82.6% → 86.5% before the SEC widening's Sunday pass; Korea
   fully covered, EU/UK 11 companies; Germany and Switzerland blank.
-
-- **2026-11-16 (the Company tab's source waterfall, /goal run; merged to `main` and deployed)** — measured all 132 companies
-  before and after; five layers, each its own commit: the filings companyfacts skipped (7a), IFRS
-  20-F instances (7b), the companies' own capex/debt concepts by label, BRK's and PCAR's segment
-  columns summed where they partition the company, and Alpha Vantage last (one daily budget shared
-  with the price fallback, proven per company and metric, fill-only).
