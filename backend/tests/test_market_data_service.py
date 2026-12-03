@@ -285,6 +285,7 @@ async def test_a_fallback_price_is_cached_as_alpha_vantage_not_yahoo(monkeypatch
     monkeypatch.setattr(mds.asyncio, "sleep", _no_sleep)
 
     day = date(2026, 7, 24)
+    monkeypatch.setattr(mds, "utc_today", lambda: day)
     security = SimpleNamespace(id=1, symbol="AMZN", exchange="NASDAQ", currency="USD")
 
     async def _fake_alpha_vantage(_self, sec, outputsize="compact"):
@@ -321,6 +322,7 @@ async def test_a_yahoo_price_is_still_cached_as_yahoo(monkeypatch):
     monkeypatch.setattr(mds.asyncio, "sleep", _no_sleep)
 
     day = date(2026, 7, 24)
+    monkeypatch.setattr(mds, "utc_today", lambda: day)
     security = SimpleNamespace(id=1, symbol="AMZN", exchange="NASDAQ", currency="USD")
 
     service = make_service()
@@ -443,6 +445,7 @@ async def test_a_rate_limited_yahoo_does_not_fall_through_to_alpha_vantage(monke
     )
 
     day = date(2026, 7, 24)
+    monkeypatch.setattr(mds, "utc_today", lambda: day)
     security = SimpleNamespace(id=1, symbol="AMZN", exchange="NASDAQ", currency="USD")
     service = make_service()
     service.db = _FakeDb()
