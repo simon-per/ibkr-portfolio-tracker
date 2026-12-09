@@ -7,7 +7,7 @@
 > [docs/troubleshooting.md](docs/troubleshooting.md); local-dev traps in
 > [docs/local-development.md](docs/local-development.md).
 
-**Last updated: 2026-12-03.** The **Company tab** (one company's SEC EDGAR fundamentals history,
+**Last updated: 2026-12-09.** The **Company tab** (one company's SEC EDGAR fundamentals history,
 docs/company-financials.md) is deployed and filled for the held filers **and the Nasdaq-100**
 (102 companies with figures, keyed by CIK), with key figures, valuation multiples (weekly Yahoo closes), ROE and net cash, gross margin, operating income,
 buybacks & dividends, cash & debt and 3/5/10Y CAGRs (docs/shipped-log.md 2026-10-25). PR #80 (Swiss residency)
@@ -29,6 +29,11 @@ code trace; all of them shipped that evening (waves 1–3, the product issues #7
 
 ## Needs a human
 
+- **Verify BGEO now prices after the next deploy** (London tickers, docs/pricing-and-fx.md). The
+  Flex symbol `BGEOl` resolves to `BGEO.L` since this change; after the first Yahoo market sync
+  following the deploy, the *no cached price at all* warning for `BGEOl@LSE` should be gone and
+  `/api/portfolio/positions` should show a price for it. If a mapping row for `BGEOl@LSE` was
+  auto-saved earlier it shadows the code; check with `manage_mappings`.
 
 - **Confirm the Alpha Vantage key's tier.** The Company tab's statement fill and the price
   fallback now share one budget of 25 calls a UTC day (`alpha_vantage.DAILY_LIMIT`, the free
@@ -663,6 +668,10 @@ Rough priority. Re-verify each `path:line` in code before fixing; lines move.
 
 One line each, newest first; drop the oldest.
 
+- **2026-12-09 (London tickers)** — the nightly sync check found `BGEOl@LSE` valued at 0.00: IBKR's
+  Flex spells London listings with a trailing `l`, so Yahoo was asked for `BGEOl.L`. One helper
+  (`_yahoo_base_symbol`) now strips it for every ticker the resolver builds; tests pin it.
+
 - **2026-12-03 (pillar 3a upload & negative sell shares)** — finpension's first real `Sell` row
   carried a negative `Number of Shares`, which the parser refused; updated `finpension_report.py`
   to accept signed sell quantities and normalise `shares` to a positive magnitude (still refusing
@@ -688,9 +697,3 @@ One line each, newest first; drop the oldest.
   then 20-F filers found by name (SAP, Novartis, Toyota, MUFG, BHP, GFS, TSEM) priced by their
   ordinary share, and the reader taking a filer's newer taxonomy (Toyota). No paid vendor (owner).
 
-- **2026-11-17 (the Company tab beyond the SEC, /goal run)** — four commits: one company key for
-  every regulator (`companies`, `sec:`/`dart:`/`lei:`), the SEC widening (top 200, Irish 10-K
-  filers by name, 2330 → TSMC; deployed), South Korea via OpenDART and Europe via ESEF, both
-  through the one normaliser, once per report, no Yahoo. Measured on a production snapshot: the
-  look-through's top 200 with a page 82.6% → 86.5% before the SEC widening's Sunday pass; Korea
-  fully covered, EU/UK 11 companies; Germany and Switzerland blank.

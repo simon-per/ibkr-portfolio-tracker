@@ -173,6 +173,31 @@ class MarketDataService:
         'ASX': '.AX',        # Australia
     }
 
+    # IBKR's London venues. The Flex statement spells a listing there with a lowercase
+    # `l` appended to the ticker (`BGEOl`, `VODl`); Yahoo knows only `BGEO.L`.
+    LONDON_EXCHANGES = frozenset({'LSE', 'LSEETF', 'LSEIOB1'})
+
+    def _yahoo_base_symbol(self, security: Security) -> str:
+        """
+        The symbol Yahoo files the listing under, before any exchange suffix.
+
+        On a London exchange IBKR's Flex symbol carries a trailing lowercase `l`; resolving
+        `BGEOl` to `BGEOl.L` (and, as the last variation, the bare `BGEOl`) found nothing,
+        so the position had no price at all and was valued at 0.00. The `l` is dropped only
+        when everything before it is upper-case letters or digits, so a ticker that merely
+        ends in a lowercase letter elsewhere is untouched. Every ticker built from a symbol
+        goes through here (`yahoo_ticker_for` and the variations).
+        """
+        symbol = security.symbol
+        if (
+            security.exchange in self.LONDON_EXCHANGES
+            and len(symbol) > 1
+            and symbol.endswith('l')
+            and symbol[:-1] == symbol[:-1].upper()
+        ):
+            return symbol[:-1]
+        return symbol
+
     def _get_exchange_suffix(self, security: Security) -> str:
         """
         Resolve an IBKR exchange to a Yahoo Finance suffix.
@@ -236,7 +261,7 @@ class MarketDataService:
             return security.symbol
         if mapping is not None:
             return mapping.yahoo_ticker
-        return f"{security.symbol}{self._get_exchange_suffix(security)}"
+        return f"{self._yahoo_base_symbol(security)}{self._get_exchange_suffix(security)}"
 
     async def _get_yahoo_ticker(self, security: Security) -> str:
         """
@@ -275,7 +300,7 @@ class MarketDataService:
         Returns:
             List of ticker variations to try
         """
-        symbol = security.symbol
+        symbol = self._yahoo_base_symbol(security)
         exchange = security.exchange
         variations = []
 

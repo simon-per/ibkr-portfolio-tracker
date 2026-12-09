@@ -68,9 +68,17 @@ reported code, so the market cap keeps its refusal (troubleshooting.md). A held 
 from `fundamental_metrics` is scaled the same way when the watchlist shows it
 (`tests/test_watchlist_minor_units.py`).
 
-Latent today, not live — this account holds no GBP security, and its one London line is `SMH@LSEETF`,
-a USD ETF pinned `manual` to `SMH.L` (which is also why bare-ticker auto-discovery never grabbed the
-NASDAQ SMH). The trap opens the day a UK equity or a GBP-line ETF is bought.
+The trap opened on 2026-12-04, when `BGEO` (Lion Finance, GBP) was bought on LSE: **IBKR's Flex
+statement spells a London listing with a trailing lowercase `l`** (`BGEOl`, `VODl`), and the resolver
+built `BGEOl.L` and, as the last variation, the bare `BGEOl` — neither exists on Yahoo, so the position
+had no price at all and was valued at 0.00 (the market sync's *no cached price at all* warning).
+`MarketDataService._yahoo_base_symbol` drops that `l` on the London exchanges (`LONDON_EXCHANGES`: `LSE`,
+`LSEETF`, `LSEIOB1`) when everything before it is upper-case letters or digits; `yahoo_ticker_for` and
+`_get_yahoo_ticker_variations` both build from it, so the single, bulk and watchlist resolvers agree
+(`tests/test_ticker_resolution_agrees.py`). The fix is in code, not a `ticker_mappings` row, so the next
+London buy needs no hand step; a stale auto-saved row, if one exists, still wins (tier 1) and is fixed
+with `manage_mappings`. The other London line, `SMH@LSEETF`, is a USD ETF pinned `manual` to `SMH.L`
+(which is also why bare-ticker auto-discovery never grabbed the NASDAQ SMH).
 
 ### Managing mappings — `app/cli/manage_mappings.py`
 

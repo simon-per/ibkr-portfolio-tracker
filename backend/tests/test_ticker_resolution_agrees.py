@@ -54,6 +54,7 @@ CASES = [
     ("005930", "KRX", "KRW", "005930.KS"),  # was None
     ("SBI", "TSE", "CAD", "SBI.TO"),        # Toronto, the SBI shape — was None
     ("7203", "TSE", "JPY", "7203.T"),       # Tokyo, same exchange code — was None
+    ("BGEOl", "LSE", "GBP", "BGEO.L"),      # Flex spells London tickers with a trailing `l`
 ]
 
 
@@ -168,3 +169,20 @@ async def test_the_watchlist_index_agrees_with_the_price_path(db):
     for sec in secs:
         ticker = (await market._get_yahoo_ticker(sec)).upper()
         assert ticker in index, f"{sec.symbol}@{sec.exchange}: {ticker!r} is not in the index"
+
+
+def test_the_london_flex_suffix_is_dropped_everywhere_a_ticker_is_built():
+    """IBKR's Flex statement names London listings `BGEOl`; Yahoo has `BGEO.L`. The primary
+    ticker and every variation must use the stripped symbol (`BGEOl.L` and a bare `BGEOl`
+    found nothing, so the position was valued at 0.00). A lowercase `l` elsewhere stays."""
+    market = MarketDataService.__new__(MarketDataService)
+    lion = security("BGEOl", "LSE", "GBP")
+    assert market.yahoo_ticker_for(lion, None) == "BGEO.L"
+    assert market._get_yahoo_ticker_variations(lion) == ["BGEO.L", "BGEO"]
+    etf = security("IWDAl", "LSEETF", "GBP")
+    assert market.yahoo_ticker_for(etf, None) == "IWDA.L"
+    # Not London, or not the Flex shape: untouched.
+    assert market.yahoo_ticker_for(security("NUl", "NYSE", "USD"), None) == "NUl"
+    assert market.yahoo_ticker_for(security("l", "LSE", "GBP"), None) == "l.L"
+    assert market.yahoo_ticker_for(security("aBl", "LSE", "GBP"), None) == "aBl.L"
+    assert market.yahoo_ticker_for(security("HSBA", "LSE", "GBP"), None) == "HSBA.L"
